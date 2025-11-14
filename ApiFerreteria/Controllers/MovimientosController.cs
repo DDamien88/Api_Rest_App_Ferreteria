@@ -9,7 +9,7 @@ namespace FerreteriaAPI.Controllers
 {
     [ApiController]
     [Route("api/[controller]")]
-    [Authorize(Roles = "Dueño, encargado")]
+    [Authorize(Roles = "Dueño,encargado")]
     public class MovimientosController : ControllerBase
     {
         private readonly FerreteriaContext _context;
@@ -20,29 +20,28 @@ namespace FerreteriaAPI.Controllers
         }
 
         // POST: api/movimientos
-        /// <summary>
-        /// Registra un nuevo movimiento de inventario y actualiza el stock del producto.
-        /// Este proceso se maneja como una transacción para garantizar la atomicidad.
-        /// </summary>
         [HttpPost]
-        public async Task<IActionResult> PostMovimiento(MovimientoInventario movimiento)
+        public async Task<IActionResult> PostMovimiento([FromBody] MovimientoInventario movimiento)
         {
-            // 1. Obtener el ID del usuario del token JWT (quién realiza la acción)
+            // 1️⃣ Verificamos usuario del token
             var userIdClaim = User.FindFirstValue("id");
             if (userIdClaim == null || !int.TryParse(userIdClaim, out int usuarioId))
-            {
-                return Unauthorized(new { message = "No se pudo identificar al usuario que realiza la acción." });
-            }
+                return Unauthorized(new { message = "No se pudo identificar al usuario." });
+
             movimiento.Usuario_Id = usuarioId;
 
-            // Iniciamos la transacción de la base de datos
             using var transaction = await _context.Database.BeginTransactionAsync();
             try
             {
-                // 2. Buscar el producto y bloquearlo (si el proveedor de DB lo permite) o asegurar el aislamiento
+                // 2️⃣ Validar que venga el código de barras
+                if (string.IsNullOrWhiteSpace(movimiento.CodigoBarras))
+                {
+                    return BadRequest(new { message = "Debe especificar el código de barras del producto." });
+                }
+
+                // 3️⃣ Buscar producto por código de barras
                 var producto = await _context.Productos
-                    .Where(p => p.Id == movimiento.Producto_Id)
-                    .FirstOrDefaultAsync();
+                    .FirstOrDefaultAsync(p => p.CodigoBarras == movimiento.CodigoBarras);
 
                 if (producto == null || !producto.Estado)
                 {
@@ -50,93 +49,97 @@ namespace FerreteriaAPI.Controllers
                     return NotFound(new { message = "Producto no encontrado o dado de baja." });
                 }
 
-                // 3. Determinar el impacto del stock
+                // 4️⃣ Asignar el ID del producto a la FK (para guardar correctamente)
+                movimiento.Producto_Id = producto.Id;
+
+                // 5️⃣ Calcular el cambio de stock
                 string tipoLower = movimiento.Tipo.ToLower();
                 int cambioStock = 0;
 
-                if (tipoLower.Contains("entrada") || tipoLower.Contains("compra") || tipoLower.Contains("ajuste positivo"))
+                if (tipoLower.Contains("entrada") || tipoLower.Contains("compra") || tipoLower.Contains("inventario"))
                 {
-                    // Es una entrada de stock
                     cambioStock = movimiento.Cantidad;
                 }
-                else if (tipoLower.Contains("salida") || tipoLower.Contains("venta") || tipoLower.Contains("ajuste negativo"))
+                else if (tipoLower.Contains("salida") || tipoLower.Contains("venta"))
                 {
-                    // Es una salida de stock
                     cambioStock = -movimiento.Cantidad;
                 }
                 else
                 {
                     await transaction.RollbackAsync();
-                    return BadRequest(new { message = "Tipo de movimiento no reconocido. Debe contener 'entrada', 'salida', 'compra', 'venta' o 'ajuste'." });
+                    return BadRequest(new { message = "Tipo de movimiento no reconocido." });
                 }
 
-                // 4. Validar stock después del movimiento (solo para salidas)
+                // 6️⃣ Validar stock negativo (si aplica)
                 if (cambioStock < 0 && producto.Stock + cambioStock < 0)
                 {
                     await transaction.RollbackAsync();
-                    return BadRequest(new { message = $"Stock insuficiente. El stock actual es {producto.Stock}, y la salida solicitada es {movimiento.Cantidad}." });
+                    return BadRequest(new { message = $"Stock insuficiente. Stock actual: {producto.Stock}." });
                 }
 
-                // 5. Actualizar el stock del producto
+                // 7️⃣ Actualizar stock y registrar movimiento
                 producto.Stock += cambioStock;
+                movimiento.Fecha = DateTime.Now;
 
-                // 6. Registrar el movimiento de inventario
-                movimiento.Fecha = DateTime.Now; // Establecer fecha precisa
+                // Guarda el movimiento
                 _context.MovimientosInventario.Add(movimiento);
 
-                // Guardar ambos cambios (producto y log)
                 await _context.SaveChangesAsync();
                 await transaction.CommitAsync();
 
-                return CreatedAtAction(nameof(GetMovimientos), new { id = movimiento.Id }, new { 
+                return CreatedAtAction(nameof(GetMovimientos), new { id = movimiento.IdStock }, new
+                {
                     message = "Movimiento registrado y stock actualizado con éxito.",
-                    movimiento = movimiento 
+                    movimiento
                 });
             }
             catch (Exception ex)
             {
                 await transaction.RollbackAsync();
-                // Registrar el error para auditoría interna
-                Console.WriteLine($"Error al registrar movimiento: {ex.Message}");
-                return StatusCode(500, new { message = "Ocurrió un error en el servidor al procesar la transacción." });
+                return StatusCode(500, new
+                {
+                    message = "Ocurrió un error en el servidor al procesar la transacción.",
+                    detalle = ex.Message,
+                    inner = ex.InnerException?.Message
+                });
             }
         }
 
         // GET: api/movimientos
-        /// <summary>
-        /// Obtiene todos los movimientos de inventario para auditoría.
-        /// </summary>
         [HttpGet]
-        [Authorize(Roles = "Dueño,encargado")] // Nivel de auditoría alto
+        [Authorize(Roles = "Dueño,encargado")]
         public async Task<ActionResult<IEnumerable<MovimientoInventario>>> GetMovimientos()
         {
             return await _context.MovimientosInventario
-                .Include(m => m.Producto) // Incluir información del producto
-                .Include(m => m.Usuario)  // Incluir información del usuario
-                .OrderByDescending(m => m.Fecha) // Más reciente primero
-                .Take(500) // Limitar la cantidad de registros devueltos para evitar sobrecarga
+                .Include(m => m.Producto)
+                .Include(m => m.Usuario)
+                .OrderByDescending(m => m.Fecha)
+                .Take(500)
                 .ToListAsync();
         }
 
-        // GET: api/movimientos/producto/5
-        /// <summary>
-        /// Obtiene el historial de movimientos de un producto específico.
-        /// </summary>
-        [HttpGet("producto/{productoId}")]
-        public async Task<ActionResult<IEnumerable<MovimientoInventario>>> GetMovimientosByProducto(int productoId)
+        // GET: api/movimientos/producto/{codigoBarras}
+        [HttpGet("producto/{codigoBarras}")]
+        [Authorize(Roles = "Dueño,encargado")]
+        public async Task<ActionResult<IEnumerable<MovimientoInventario>>> GetMovimientosByProducto(string codigoBarras)
         {
+            var producto = await _context.Productos.FirstOrDefaultAsync(p => p.CodigoBarras == codigoBarras);
+
+            if (producto == null)
+                return NotFound(new { message = $"No se encontró ningún producto con código {codigoBarras}." });
+
             var movimientos = await _context.MovimientosInventario
-                .Where(m => m.Producto_Id == productoId)
+                .Where(m => m.Producto_Id == producto.Id)
                 .Include(m => m.Usuario)
                 .OrderByDescending(m => m.Fecha)
                 .ToListAsync();
 
             if (!movimientos.Any())
-            {
-                return NotFound(new { message = $"No se encontraron movimientos para el Producto ID {productoId}." });
-            }
+                return NotFound(new { message = $"No se encontraron movimientos para el producto con código {codigoBarras}." });
 
             return movimientos;
         }
+
+
     }
 }

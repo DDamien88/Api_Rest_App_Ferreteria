@@ -1,6 +1,6 @@
 {
   "Version": 1,
-  "Hash": "jMblv9uX/EKHdXc2SONSyo4pbgLwjOE9Bu/NusayPE0=",
+  "Hash": "yiBHDCdTVPAV4Ruwpyg9oOopDEkOMRfNcktGuDQFUIU=",
   "Source": "ApiFerreteria",
   "BasePath": "_content/ApiFerreteria",
   "Mode": "Default",
@@ -1347,6 +1347,25 @@
       "OriginalItemSpec": "wwwroot\\uploads\\b8008245-a682-4594-b79a-0ec59c4bf0f1.jpg"
     },
     {
+      "Identity": "C:\\Users\\Damián\\Desktop\\Api-Ferreteria\\ApiFerreteria\\wwwroot\\uploads\\e235f5d5-720c-4af1-9f04-18b91961e53b_imagen.jpg",
+      "SourceId": "ApiFerreteria",
+      "SourceType": "Discovered",
+      "ContentRoot": "C:\\Users\\Damián\\Desktop\\Api-Ferreteria\\ApiFerreteria\\wwwroot\\",
+      "BasePath": "_content/ApiFerreteria",
+      "RelativePath": "uploads/e235f5d5-720c-4af1-9f04-18b91961e53b_imagen.jpg",
+      "AssetKind": "All",
+      "AssetMode": "All",
+      "AssetRole": "Primary",
+      "AssetMergeBehavior": "PreferTarget",
+      "AssetMergeSource": "",
+      "RelatedAsset": "",
+      "AssetTraitName": "",
+      "AssetTraitValue": "",
+      "CopyToOutputDirectory": "Never",
+      "CopyToPublishDirectory": "PreserveNewest",
+      "OriginalItemSpec": "wwwroot\\uploads\\e235f5d5-720c-4af1-9f04-18b91961e53b_imagen.jpg"
+    },
+    {
       "Identity": "C:\\Users\\Damián\\Desktop\\Api-Ferreteria\\ApiFerreteria\\wwwroot\\uploads\\e920d005-56d8-4ed5-9a85-5ef7a8902a55.jpg",
       "SourceId": "ApiFerreteria",
       "SourceType": "Discovered",
@@ -1364,6 +1383,25 @@
       "CopyToOutputDirectory": "Never",
       "CopyToPublishDirectory": "PreserveNewest",
       "OriginalItemSpec": "wwwroot\\uploads\\e920d005-56d8-4ed5-9a85-5ef7a8902a55.jpg"
+    },
+    {
+      "Identity": "C:\\Users\\Damián\\Desktop\\Api-Ferreteria\\ApiFerreteria\\wwwroot\\uploads\\ee124fb7-9f7d-4d3b-ac3a-a6e4745c896e_imagen.jpg",
+      "SourceId": "ApiFerreteria",
+      "SourceType": "Discovered",
+      "ContentRoot": "C:\\Users\\Damián\\Desktop\\Api-Ferreteria\\ApiFerreteria\\wwwroot\\",
+      "BasePath": "_content/ApiFerreteria",
+      "RelativePath": "uploads/ee124fb7-9f7d-4d3b-ac3a-a6e4745c896e_imagen.jpg",
+      "AssetKind": "All",
+      "AssetMode": "All",
+      "AssetRole": "Primary",
+      "AssetMergeBehavior": "PreferTarget",
+      "AssetMergeSource": "",
+      "RelatedAsset": "",
+      "AssetTraitName": "",
+      "AssetTraitValue": "",
+      "CopyToOutputDirectory": "Never",
+      "CopyToPublishDirectory": "PreserveNewest",
+      "OriginalItemSpec": "wwwroot\\uploads\\ee124fb7-9f7d-4d3b-ac3a-a6e4745c896e_imagen.jpg"
     },
     {
       "Identity": "C:\\Users\\Damián\\Desktop\\Api-Ferreteria\\ApiFerreteria\\wwwroot\\uploads\\eed17470-a6fb-41fa-a024-e991118ba9cc_imagen.jpg",
@@ -1402,6 +1440,25 @@
       "CopyToOutputDirectory": "Never",
       "CopyToPublishDirectory": "PreserveNewest",
       "OriginalItemSpec": "wwwroot\\uploads\\f52a6e25-ee2f-4fd8-9661-8e1e9628bc86_arquitectonica.jpg"
+    },
+    {
+      "Identity": "C:\\Users\\Damián\\Desktop\\Api-Ferreteria\\ApiFerreteria\\wwwroot\\uploads\\fe229329-0f2e-4499-80f5-a900cd463645_imagen.jpg",
+      "SourceId": "ApiFerreteria",
+      "SourceType": "Discovered",
+      "ContentRoot": "C:\\Users\\Damián\\Desktop\\Api-Ferreteria\\ApiFerreteria\\wwwroot\\",
+      "BasePath": "_content/ApiFerreteria",
+      "RelativePath": "uploads/fe229329-0f2e-4499-80f5-a900cd463645_imagen.jpg",
+      "AssetKind": "All",
+      "AssetMode": "All",
+      "AssetRole": "Primary",
+      "AssetMergeBehavior": "PreferTarget",
+      "AssetMergeSource": "",
+      "RelatedAsset": "",
+      "AssetTraitName": "",
+      "AssetTraitValue": "",
+      "CopyToOutputDirectory": "Never",
+      "CopyToPublishDirectory": "PreserveNewest",
+      "OriginalItemSpec": "wwwroot\\uploads\\fe229329-0f2e-4499-80f5-a900cd463645_imagen.jpg"
     }
   ]
 }

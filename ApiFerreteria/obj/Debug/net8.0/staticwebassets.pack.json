@@ -277,8 +277,16 @@
       "PackagePath": "staticwebassets\\uploads\\b8008245-a682-4594-b79a-0ec59c4bf0f1.jpg"
     },
     {
+      "Id": "C:\\Users\\Damián\\Desktop\\Api-Ferreteria\\ApiFerreteria\\wwwroot\\uploads\\e235f5d5-720c-4af1-9f04-18b91961e53b_imagen.jpg",
+      "PackagePath": "staticwebassets\\uploads\\e235f5d5-720c-4af1-9f04-18b91961e53b_imagen.jpg"
+    },
+    {
       "Id": "C:\\Users\\Damián\\Desktop\\Api-Ferreteria\\ApiFerreteria\\wwwroot\\uploads\\e920d005-56d8-4ed5-9a85-5ef7a8902a55.jpg",
       "PackagePath": "staticwebassets\\uploads\\e920d005-56d8-4ed5-9a85-5ef7a8902a55.jpg"
+    },
+    {
+      "Id": "C:\\Users\\Damián\\Desktop\\Api-Ferreteria\\ApiFerreteria\\wwwroot\\uploads\\ee124fb7-9f7d-4d3b-ac3a-a6e4745c896e_imagen.jpg",
+      "PackagePath": "staticwebassets\\uploads\\ee124fb7-9f7d-4d3b-ac3a-a6e4745c896e_imagen.jpg"
     },
     {
       "Id": "C:\\Users\\Damián\\Desktop\\Api-Ferreteria\\ApiFerreteria\\wwwroot\\uploads\\eed17470-a6fb-41fa-a024-e991118ba9cc_imagen.jpg",
@@ -287,6 +295,10 @@
     {
       "Id": "C:\\Users\\Damián\\Desktop\\Api-Ferreteria\\ApiFerreteria\\wwwroot\\uploads\\f52a6e25-ee2f-4fd8-9661-8e1e9628bc86_arquitectonica.jpg",
       "PackagePath": "staticwebassets\\uploads\\f52a6e25-ee2f-4fd8-9661-8e1e9628bc86_arquitectonica.jpg"
+    },
+    {
+      "Id": "C:\\Users\\Damián\\Desktop\\Api-Ferreteria\\ApiFerreteria\\wwwroot\\uploads\\fe229329-0f2e-4499-80f5-a900cd463645_imagen.jpg",
+      "PackagePath": "staticwebassets\\uploads\\fe229329-0f2e-4499-80f5-a900cd463645_imagen.jpg"
     },
     {
       "Id": "obj\\Debug\\net8.0\\staticwebassets\\msbuild.ApiFerreteria.Microsoft.AspNetCore.StaticWebAssets.props",

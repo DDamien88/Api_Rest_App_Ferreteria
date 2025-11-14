@@ -152,3 +152,4 @@ C:\Users\Damián\Desktop\Api-Ferreteria\ApiFerreteria\obj\Debug\net8.0\refint\Ap
 C:\Users\Damián\Desktop\Api-Ferreteria\ApiFerreteria\obj\Debug\net8.0\ApiFerreteria.pdb
 C:\Users\Damián\Desktop\Api-Ferreteria\ApiFerreteria\obj\Debug\net8.0\ApiFerreteria.genruntimeconfig.cache
 C:\Users\Damián\Desktop\Api-Ferreteria\ApiFerreteria\obj\Debug\net8.0\ref\ApiFerreteria.dll
+C:\Users\Damián\Desktop\Api-Ferreteria\ApiFerreteria\obj\Debug\net8.0\ApiFerreteria.sourcelink.json

@@ -1,4 +1,3 @@
-using FerreteriaAPI.Models;
 using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
 
@@ -7,17 +6,21 @@ namespace FerreteriaAPI.Models
     [Table("movimientos_stock")]
     public class MovimientoInventario
     {
-        public int Id { get; set; }
+        [Key]
+        [DatabaseGenerated(DatabaseGeneratedOption.Identity)]
+        public int IdStock { get; set; }
 
         [Required]
         public int Producto_Id { get; set; }
 
+        [NotMapped]                            // solo para recibirlo desde la app
+        public string CodigoBarras { get; set; } = string.Empty;
+
         [Required]
-        public int Usuario_Id { get; set; } // El usuario que realizó la acción
+        public int Usuario_Id { get; set; }
 
         [Required]
         [StringLength(100)]
-        // Ej: "Entrada por compra", "Salida por venta", "Ajuste de inventario"
         public string Tipo { get; set; } = string.Empty;
 
         [Required]
@@ -25,12 +28,10 @@ namespace FerreteriaAPI.Models
         public int Cantidad { get; set; }
 
         [StringLength(255)]
-        public string? Observacion { get; set; } // Puede ser nulo
+        public string? Observacion { get; set; }
 
-        // Corresponde a 'fecha' en tu tabla, con valor por defecto
         public DateTime Fecha { get; set; } = DateTime.Now;
 
-        // Propiedades de navegación (Opcional, pero recomendado para EF Core)
         [ForeignKey("Producto_Id")]
         public Producto? Producto { get; set; }
 
