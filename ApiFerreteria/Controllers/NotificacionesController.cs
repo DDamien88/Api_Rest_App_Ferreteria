@@ -38,7 +38,7 @@ namespace FerreteriaAPI.Controllers
 
             // Actualiza el campo TokenFirebase con el nuevo token del dispositivo
             usuario.TokenFirebase = request.DeviceToken;
-            
+
             // Guarda los cambios en la base de datos
             await _context.SaveChangesAsync();
 
@@ -80,12 +80,25 @@ namespace FerreteriaAPI.Controllers
         public async Task<IActionResult> GetByUsuario(int usuarioId)
         {
             var lista = await _context.Notificaciones
+                .Include(n => n.Usuario)  // ⬅️ IMPORTANTE
                 .Where(n => n.UsuarioId == usuarioId)
                 .OrderByDescending(n => n.Fecha)
+                .Select(n => new NotificacionDTO
+                {
+                    Id = n.Id,
+                    Titulo = n.Titulo,
+                    Mensaje = n.Mensaje,
+                    Fecha = n.Fecha.ToString("yyyy-MM-dd HH:mm:ss"),
+                    Leida = n.Leida,
+                    UsuarioId = n.UsuarioId,
+                    UsuarioNombre = n.Usuario.Nombre,
+                    UsuarioApellido = n.Usuario.Apellido
+                })
                 .ToListAsync();
 
             return Ok(lista);
         }
+
 
         [HttpPut("{id}/leida")]
         public async Task<IActionResult> MarcarLeida(int id)

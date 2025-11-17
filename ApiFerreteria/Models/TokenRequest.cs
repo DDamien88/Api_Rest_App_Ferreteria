@@ -9,6 +9,6 @@ namespace FerreteriaAPI.DTOs
         public int UsuarioId { get; set; }
         
         [Required]
-        public string DeviceToken { get; set; } // El token FCM a guardar en el usuario
+        public string DeviceToken { get; set; }
     }
 }

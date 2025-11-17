@@ -13,7 +13,7 @@ using System.Reflection;
 [assembly: System.Reflection.AssemblyCompanyAttribute("ApiFerreteria")]
 [assembly: System.Reflection.AssemblyConfigurationAttribute("Debug")]
 [assembly: System.Reflection.AssemblyFileVersionAttribute("1.0.0.0")]
-[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+b92f6cc6a5faab5dcd6e13a9871864be91e2d007")]
+[assembly: System.Reflection.AssemblyInformationalVersionAttribute("1.0.0+0534e0921579114c20dc21b4d4c6b03633fd82ff")]
 [assembly: System.Reflection.AssemblyProductAttribute("ApiFerreteria")]
 [assembly: System.Reflection.AssemblyTitleAttribute("ApiFerreteria")]
 [assembly: System.Reflection.AssemblyVersionAttribute("1.0.0.0")]
