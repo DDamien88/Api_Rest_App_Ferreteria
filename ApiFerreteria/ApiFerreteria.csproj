@@ -9,6 +9,7 @@
   <ItemGroup>
     <!-- Encriptación de contraseñas -->
     <PackageReference Include="BCrypt.Net-Next" Version="4.0.3" />
+    <PackageReference Include="Google.Apis.FirebaseCloudMessaging.v1" Version="1.70.0.3855" />
 
     <!-- Entity Framework Core (MySQL + herramientas) -->
     <PackageReference Include="Microsoft.EntityFrameworkCore.Design" Version="9.0.10">
@@ -31,11 +32,11 @@
     <PackageReference Include="Microsoft.AspNetCore.Authentication.JwtBearer" Version="8.0.0" />
 
     <!-- Firebase Cloud Messaging (via REST API) -->
-    <PackageReference Include="Google.Apis.Auth" Version="1.68.0" />
-    <PackageReference Include="Google.Apis.Core" Version="1.68.0" />
+    <PackageReference Include="Google.Apis.Auth" Version="1.72.0" />
+    <PackageReference Include="Google.Apis.Core" Version="1.72.0" />
 
     <!-- JSON flexible (por si usas System.Text.Json y quieres compatibilidad) -->
-    <PackageReference Include="Newtonsoft.Json" Version="13.0.3" />
+    <PackageReference Include="Newtonsoft.Json" Version="13.0.4" />
   </ItemGroup>
 
 </Project>

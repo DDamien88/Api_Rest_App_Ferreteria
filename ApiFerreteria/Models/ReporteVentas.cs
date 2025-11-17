@@ -1,30 +1,16 @@
 using System.ComponentModel.DataAnnotations;
 using System.ComponentModel.DataAnnotations.Schema;
+using Microsoft.EntityFrameworkCore;
 
 namespace FerreteriaAPI.Models
 {
-
-    [Table("reportes_ventas")] 
+   [Keyless]
     public class ReporteVentas
     {
-        [Key]
-        [Column("id")]
-        public int Id { get; set; }
+        public string? Dia { get; set; }
+        public double? TotalVentas { get; set; }
 
-        [Required]
-        [Column("fecha")]
-        public DateTime Fecha { get; set; }
-
-        [Required]
-        [Column("total_ventas", TypeName = "decimal(12, 2)")]
-        public decimal TotalVentas { get; set; }
-
-        [Required]
-        [Column("cantidad_productos")]
-        public int CantidadProductos { get; set; }
-
-        [Column("producto_mas_vendido")]
-        [StringLength(150)]
-        public string? ProductoMasVendido { get; set; } 
+        public string? Producto { get; set; }
+        public int? CantidadVendida { get; set; }
     }
 }

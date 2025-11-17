@@ -40,6 +40,7 @@ builder.Services.AddEndpointsApiExplorer();
 builder.Services.AddSwaggerGen();
 
 builder.Services.AddSingleton<FcmService>();
+builder.Services.AddSingleton<FcmServiceV1>();
 
 var app = builder.Build();
 

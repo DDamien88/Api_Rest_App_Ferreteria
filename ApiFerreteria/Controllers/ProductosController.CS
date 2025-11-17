@@ -5,6 +5,7 @@ using FerreteriaAPI.Data;
 using FerreteriaAPI.Models;
 using System.Text.Json;
 using Newtonsoft.Json;
+using ApiFerreteria.Services;
 
 namespace FerreteriaAPI.Controllers
 {
@@ -15,10 +16,14 @@ namespace FerreteriaAPI.Controllers
         private readonly FerreteriaContext _context;
         private readonly IWebHostEnvironment _env;
 
-        public ProductosController(FerreteriaContext context, IWebHostEnvironment env)
+        private readonly FcmServiceV1 _fcmService;
+
+
+        public ProductosController(FerreteriaContext context, IWebHostEnvironment env, FcmServiceV1 fcmService)
         {
             _context = context;
             _env = env;
+            _fcmService = fcmService;
         }
         // GET: api/productos
         // (Leer) Permite a cualquier usuario ver los productos activos
@@ -53,9 +58,19 @@ namespace FerreteriaAPI.Controllers
                 bool existe = await _context.Productos
                     .AnyAsync(p => p.Nombre.ToLower() == nuevoProducto.Nombre.ToLower() && p.Estado);
 
+                // Validar CodigoBarras unicidad (ignora mayúsculas)
+                bool existeDos = await _context.Productos
+                    .AnyAsync(p => p.CodigoBarras.ToLower() == nuevoProducto.CodigoBarras.ToLower() && p.Estado);
+
+
                 if (existe)
                 {
                     return Conflict(new { message = "Ya existe un producto con ese nombre." });
+                }
+
+                if (existeDos)
+                {
+                    return Conflict(new { message = "Ya existe un producto con ese codigo interno." });
                 }
 
                 // 3️⃣ Guardar imagen
@@ -81,7 +96,21 @@ namespace FerreteriaAPI.Controllers
                 _context.Productos.Add(nuevoProducto);
                 await _context.SaveChangesAsync();
 
-                return Ok(new { message = "Producto cargado correctamente", producto = nuevoProducto });
+                // 🔥 Enviar notificación FCM
+                var usuarios = await _context.Usuarios
+                                             .Where(u => !string.IsNullOrEmpty(u.TokenFirebase))
+                                             .ToListAsync();
+
+                foreach (var u in usuarios)
+                {
+                    await _fcmService.SendAsync(
+                        u.TokenFirebase,
+                        "Nuevo producto agregado",
+                        $"Se agregó: {nuevoProducto.Nombre}"
+                    );
+                }
+
+                return Ok(new { message = "Producto cargado y notificación enviada.", producto = nuevoProducto });
             }
             catch (Exception ex)
             {

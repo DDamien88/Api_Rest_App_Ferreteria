@@ -1,84 +1,61 @@
 using FerreteriaAPI.Models;
-using Microsoft.Extensions.Configuration;
+using Google.Apis.Auth.OAuth2;
+using Google.Apis.Http;
+using Google.Apis.Services;
+using Google.Apis.Util;
+using System.Net.Http.Headers;
 using System.Text;
 using System.Text.Json;
 
 namespace ApiFerreteria.Services
 {
-    // Esta clase maneja la comunicación con el API de Firebase Cloud Messaging (FCM).
     public class FcmService
     {
+        private readonly string _projectId;
+        private readonly GoogleCredential _credential;
         private readonly HttpClient _httpClient;
-        private readonly string _serverKey;
-        private readonly string _senderId; 
-        private const string FcmUrl = "https://fcm.googleapis.com/fcm/send";
 
-        public FcmService(IConfiguration configuration)
+        public FcmService(IConfiguration config)
         {
-            _serverKey = configuration["FCM:ServerKey"] 
-                ?? throw new ArgumentNullException("FCM:ServerKey", "La clave del servidor FCM no está configurada.");
-            _senderId = configuration["FCM:SenderId"]
-                ?? throw new ArgumentNullException("FCM:SenderId", "El Sender ID de FCM no está configurado.");
-            
+            _projectId = config["Firebase:ProjectId"];
+
+            // Carga el service-account.json
+            _credential = GoogleCredential
+                .FromFile("firebase-service-account.json")
+                .CreateScoped("https://www.googleapis.com/auth/firebase.messaging");
+
             _httpClient = new HttpClient();
-            _httpClient.DefaultRequestHeaders.TryAddWithoutValidation("Authorization", $"key={_serverKey}");
-            _httpClient.DefaultRequestHeaders.TryAddWithoutValidation("Sender", $"id={_senderId}");
         }
 
-        /// <summary>
-        /// Envía una notificación push al token de dispositivo especificado.
-        /// </summary>
-        /// <param name="request">Contiene el token, título y mensaje.</param>
-        public async Task<bool> SendPushNotificationAsync(NotificacionRequest request)
+        public async Task SendPushNotificationAsync(NotificacionRequest request)
         {
-            if (string.IsNullOrEmpty(request.DeviceToken))
-            {
-                Console.WriteLine("Advertencia: No se proporcionó DeviceToken para FCM.");
-                return false;
-            }
+            // 1 -> obtenemos token de acceso
+            var token = await _credential.UnderlyingCredential.GetAccessTokenForRequestAsync();
 
-            // Cuerpo del JSON que espera FCM
-            var message = new
+            // 2 -> armamos mensaje
+            var payload = new
             {
-                to = request.DeviceToken,
-                notification = new
+                message = new
                 {
-                    title = request.Titulo,
-                    body = request.Mensaje,
-                    sound = "default"
-                },
-                // Si la app está en segundo plano, se usa 'data' para el manejo en el código Android
-                data = request.Data ?? new Dictionary<string, string>
-                {
-                    { "action", "general" }
+                    token = request.DeviceToken,
+                    notification = new
+                    {
+                        title = request.Titulo,
+                        body = request.Mensaje
+                    }
                 }
             };
 
-            var jsonPayload = JsonSerializer.Serialize(message);
-            var content = new StringContent(jsonPayload, Encoding.UTF8, "application/json");
+            var json = JsonSerializer.Serialize(payload);
 
-            try
-            {
-                var response = await _httpClient.PostAsync(FcmUrl, content);
+            // 3 -> endpoint de Firebase v1
+            var url = $"https://fcm.googleapis.com/v1/projects/{_projectId}/messages:send";
 
-                if (response.IsSuccessStatusCode)
-                {
-                    Console.WriteLine("Notificación FCM enviada con éxito.");
-                    return true;
-                }
-                else
-                {
-                    var errorContent = await response.Content.ReadAsStringAsync();
-                    Console.WriteLine($"Error al enviar FCM. Estado: {response.StatusCode}. Respuesta: {errorContent}");
-                    // Aquí se puede añadir lógica para deshabilitar tokens inválidos
-                    return false;
-                }
-            }
-            catch (Exception ex)
-            {
-                Console.WriteLine($"Excepción al enviar FCM: {ex.Message}");
-                return false;
-            }
+            var httpReq = new HttpRequestMessage(HttpMethod.Post, url);
+            httpReq.Headers.Authorization = new AuthenticationHeaderValue("Bearer", token);
+            httpReq.Content = new StringContent(json, Encoding.UTF8, "application/json");
+
+            await _httpClient.SendAsync(httpReq);
         }
     }
 }

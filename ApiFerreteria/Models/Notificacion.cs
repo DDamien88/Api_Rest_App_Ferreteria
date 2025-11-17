@@ -7,7 +7,7 @@ namespace FerreteriaAPI.Models
     public class Notificacion
     {
         [Key]
-        [Column("id")]
+        [Column("idNotificacion")]
         public int Id { get; set; }
 
         [Required]

@@ -64,7 +64,8 @@ namespace FerreteriaAPI.Controllers
                 token = token,
                 rol = usuario.Rol,
                 nombre = usuario.Nombre,
-                apellido = usuario.Apellido
+                apellido = usuario.Apellido,
+                usuarioId = usuario.Id
             });
         }
 
