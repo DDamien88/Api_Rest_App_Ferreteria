@@ -9,6 +9,7 @@ using System.Security.Claims;
 using BCrypt.Net;
 using Microsoft.AspNetCore.Authorization;
 using ApiFerreteria.Models;
+using System.Security.Cryptography;
 
 namespace FerreteriaAPI.Controllers
 {
@@ -185,6 +186,34 @@ namespace FerreteriaAPI.Controllers
             return Ok(new { message = "Contraseña actualizada correctamente" });
         }
 
+
+
+        // POST: api/usuarios/email
+        [HttpPost("email")]
+        public async Task<IActionResult> ResetPassword([FromForm] string email)
+        {
+            if (string.IsNullOrWhiteSpace(email))
+                return Content("El email es requerido.", "text/plain");
+
+            var usuario = await _context.Usuarios
+                .FirstOrDefaultAsync(u => u.Email == email);
+
+            if (usuario == null)
+                return Content("No existe un usuario con ese email.", "text/plain");
+
+            // Contraseña fija
+            string nuevaPass = "1234";
+
+            // 🔥 ESTA LÍNEA ES EL PROBLEMA
+            // usuario.Password = HashPassword(nuevaPass);
+
+            // ✅ REEMPLAZAR POR ESTO (BCrypt)
+            usuario.Password = BCrypt.Net.BCrypt.HashPassword(nuevaPass);
+
+            await _context.SaveChangesAsync();
+
+            return Content("OK", "text/plain");
+        }
 
 
     }

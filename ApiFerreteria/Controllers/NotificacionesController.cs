@@ -4,11 +4,13 @@ using FerreteriaAPI.Data;
 using FerreteriaAPI.Models;
 using ApiFerreteria.Services;
 using FerreteriaAPI.DTOs;
+using Microsoft.AspNetCore.Authorization;
 
 namespace FerreteriaAPI.Controllers
 {
     [ApiController]
     [Route("api/[controller]")]
+    [Authorize]
     public class NotificacionesController : ControllerBase
     {
         private readonly FerreteriaContext _context;
@@ -98,6 +100,31 @@ namespace FerreteriaAPI.Controllers
 
             return Ok(lista);
         }
+
+
+        [HttpGet]
+        [Authorize(Roles = "Dueño")]
+        public async Task<IActionResult> GetAll()
+        {
+            var lista = await _context.Notificaciones
+                .Include(n => n.Usuario) // ⬅️ Para traer nombres y apellidos
+                .OrderByDescending(n => n.Fecha)
+                .Select(n => new NotificacionDTO
+                {
+                    Id = n.Id,
+                    Titulo = n.Titulo,
+                    Mensaje = n.Mensaje,
+                    Fecha = n.Fecha.ToString("yyyy-MM-dd HH:mm:ss"),
+                    Leida = n.Leida,
+                    UsuarioId = n.UsuarioId,
+                    UsuarioNombre = n.Usuario.Nombre,
+                    UsuarioApellido = n.Usuario.Apellido
+                })
+                .ToListAsync();
+
+            return Ok(lista);
+        }
+
 
 
         [HttpPut("{id}/leida")]

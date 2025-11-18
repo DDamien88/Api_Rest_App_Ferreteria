@@ -24,7 +24,40 @@ namespace FerreteriaAPI.Controllers
             _fcmService = fcmService;
         }
 
+        // ============================================================
+        // Helper: Obtener ID del usuario desde el token
+        // ============================================================
+        private int ObtenerUsuarioId()
+        {
+            return int.Parse(User.Claims.First(c => c.Type == "id").Value);
+        }
 
+        // ============================================================
+        //  Notificación SOLO al usuario que ejecuta la acción
+        // ============================================================
+        private async Task EnviarNotificacionAUsuario(int usuarioId, string titulo, string mensaje)
+        {
+            var usuario = await _context.Usuarios.FirstOrDefaultAsync(u => u.Id == usuarioId);
+            if (usuario == null)
+                return;
+
+            var notificacion = new Notificacion
+            {
+                UsuarioId = usuarioId,
+                Titulo = titulo,
+                Mensaje = mensaje,
+                Fecha = DateTime.Now,
+                Leida = false
+            };
+
+            _context.Notificaciones.Add(notificacion);
+            await _context.SaveChangesAsync();
+
+            if (!string.IsNullOrEmpty(usuario.TokenFirebase))
+            {
+                await _fcmService.SendAsync(usuario.TokenFirebase, titulo, mensaje);
+            }
+        }
 
         // ============================================================
         // GET: api/productos -> Lista productos activos
@@ -37,8 +70,6 @@ namespace FerreteriaAPI.Controllers
                 .ToListAsync();
         }
 
-
-
         // ============================================================
         // POST: api/productos/cargar -> Crear Producto
         // ============================================================
@@ -50,7 +81,6 @@ namespace FerreteriaAPI.Controllers
         {
             try
             {
-                // 1) Deserializar JSON del producto
                 var options = new JsonSerializerOptions
                 {
                     PropertyNameCaseInsensitive = true
@@ -61,8 +91,6 @@ namespace FerreteriaAPI.Controllers
                 if (nuevoProducto == null)
                     return BadRequest(new { message = "Datos de producto inválidos." });
 
-
-                // 2) Validaciones Nombre / Código barras
                 bool existeNombre = await _context.Productos
                     .AnyAsync(p => p.Nombre.ToLower() == nuevoProducto.Nombre.ToLower() && p.Estado);
 
@@ -75,8 +103,7 @@ namespace FerreteriaAPI.Controllers
                 if (existeCodigo)
                     return Conflict(new { message = "Ya existe un producto con ese código interno." });
 
-
-                // 3) Guardar Imagen
+                // Imagen
                 if (imagen != null && imagen.Length > 0)
                 {
                     var uploads = Path.Combine(
@@ -91,69 +118,32 @@ namespace FerreteriaAPI.Controllers
                     var filePath = Path.Combine(uploads, fileName);
 
                     using (var stream = new FileStream(filePath, FileMode.Create))
-                    {
                         await imagen.CopyToAsync(stream);
-                    }
 
                     nuevoProducto.Imagen = $"/uploads/{fileName}";
                 }
 
-
-                // 4) Guardar en base
                 nuevoProducto.Estado = true;
                 nuevoProducto.Fecha_Creacion = DateTime.Now;
 
                 _context.Productos.Add(nuevoProducto);
                 await _context.SaveChangesAsync();
 
+                // 🔥 Notificación SOLO al usuario que hizo la acción
+                int usuarioId = ObtenerUsuarioId();
+                await EnviarNotificacionAUsuario(
+                    usuarioId,
+                    "Nuevo producto agregado",
+                    $"Se agregó: {nuevoProducto.Nombre}"
+                );
 
-
-                // ============================================================
-                // 5) ENVIAR NOTIFICACIÓN FCM + GUARDAR NOTIFICACIÓN
-                // ============================================================
-
-                var usuarios = await _context.Usuarios
-                    .Where(u => !string.IsNullOrEmpty(u.TokenFirebase))
-                    .ToListAsync();
-
-                foreach (var u in usuarios)
-                {
-                    // Guardar notificación en DB
-                    var notif = new Notificacion
-                    {
-                        UsuarioId = u.Id,
-                        Titulo = "Nuevo producto agregado",
-                        Mensaje = $"Se agregó: {nuevoProducto.Nombre}",
-                        Fecha = DateTime.Now,
-                        Leida = false
-                    };
-
-                    _context.Notificaciones.Add(notif);
-                    await _context.SaveChangesAsync();
-
-                    // Enviar FCM
-                    await _fcmService.SendAsync(
-                        u.TokenFirebase,
-                        notif.Titulo,
-                        notif.Mensaje
-                    );
-                }
-
-
-                return Ok(new
-                {
-                    message = "Producto cargado, notificaciones guardadas y enviadas.",
-                    producto = nuevoProducto
-                });
+                return CreatedAtAction(nameof(GetProductos), new { id = nuevoProducto.Id }, nuevoProducto);
             }
             catch (Exception ex)
             {
-                return BadRequest(new { message = $"Error al cargar producto: {ex.Message}" });
+                return BadRequest(new { message = ex.Message });
             }
         }
-
-
-
 
         // ============================================================
         // PUT: api/productos/{id} -> Actualizar producto
@@ -174,13 +164,12 @@ namespace FerreteriaAPI.Controllers
                 return BadRequest(new { message = "Producto inválido." });
 
             if (id != prodObj.Id)
-                return BadRequest(new { message = "ID en URL no coincide con ID del producto." });
+                return BadRequest(new { message = "ID no coincide." });
 
             var existing = await _context.Productos.FindAsync(id);
             if (existing == null)
                 return NotFound(new { message = $"Producto ID {id} no encontrado." });
 
-            // Actualizar campos
             existing.Nombre = prodObj.Nombre;
             existing.Descripcion = prodObj.Descripcion;
             existing.Categoria = prodObj.Categoria;
@@ -190,7 +179,6 @@ namespace FerreteriaAPI.Controllers
             existing.CodigoBarras = prodObj.CodigoBarras;
             existing.Estado = prodObj.Estado;
 
-            // Imagen nueva opcional
             if (imagen != null && imagen.Length > 0)
             {
                 var uploads = Path.Combine(_env.WebRootPath, "uploads");
@@ -208,14 +196,23 @@ namespace FerreteriaAPI.Controllers
             }
 
             await _context.SaveChangesAsync();
-            return Ok(existing);
+
+            int usuarioId = ObtenerUsuarioId();
+            await EnviarNotificacionAUsuario(
+                usuarioId,
+                "Producto actualizado",
+                $"Se modificó: {existing.Nombre}"
+            );
+
+            return Ok(new
+            {
+                message = "Producto actualizado.",
+                producto = existing
+            });
         }
 
-
-
-
         // ============================================================
-        // DELETE lógico: api/productos/baja/{id}
+        // Baja lógica
         // ============================================================
         [Authorize(Roles = "Dueño,encargado")]
         [HttpPut("baja/{id}")]
@@ -228,6 +225,13 @@ namespace FerreteriaAPI.Controllers
 
             producto.Estado = false;
             await _context.SaveChangesAsync();
+
+            int usuarioId = ObtenerUsuarioId();
+            await EnviarNotificacionAUsuario(
+                usuarioId,
+                "Producto dado de baja",
+                $"El producto '{producto.Nombre}' fue deshabilitado."
+            );
 
             return Ok(new { message = $"Producto ID {id} dado de baja correctamente." });
         }

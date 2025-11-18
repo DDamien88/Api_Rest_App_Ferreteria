@@ -1,2 +1,24 @@
+# Ignorar la carpeta con las claves
 ApiFerreteria/Keys/
-ApiFerreteria/bin/Debug/net8.0/Keys/service-account.json
+
+# Ignorar compilados de .NET
+ApiFerreteria/bin/
+ApiFerreteria/obj/
+
+# Ignorar uploads (imágenes subidas por los usuarios)
+ApiFerreteria/wwwroot/uploads/
+
+# Archivos temporales
+*.tmp
+*.log
+*.cache
+
+# Archivos de usuario
+*.user
+*.suo
+*.userprefs
+
+# Archivos de build
+*.dll
+*.exe
+*.pdb

@@ -22,6 +22,41 @@ namespace FerreteriaAPI.Controllers
             _fcmService = fcmService;
         }
 
+        // ============================================================
+        // Helper: Obtener ID del usuario desde el token
+        // ============================================================
+        private int ObtenerUsuarioId()
+        {
+            return int.Parse(User.Claims.First(c => c.Type == "id").Value);
+        }
+
+        // ============================================================
+        //  Notificación SOLO al usuario que ejecuta la acción
+        // ============================================================
+        private async Task EnviarNotificacionAUsuario(int usuarioId, string titulo, string mensaje)
+        {
+            var usuario = await _context.Usuarios.FirstOrDefaultAsync(u => u.Id == usuarioId);
+            if (usuario == null)
+                return;
+
+            var notificacion = new Notificacion
+            {
+                UsuarioId = usuarioId,
+                Titulo = titulo,
+                Mensaje = mensaje,
+                Fecha = DateTime.Now,
+                Leida = false
+            };
+
+            _context.Notificaciones.Add(notificacion);
+            await _context.SaveChangesAsync();
+
+            if (!string.IsNullOrEmpty(usuario.TokenFirebase))
+            {
+                await _fcmService.SendAsync(usuario.TokenFirebase, titulo, mensaje);
+            }
+        }
+
         // POST: api/movimientos
         /*[HttpPost]
         public async Task<IActionResult> PostMovimiento([FromBody] MovimientoInventario movimiento)
@@ -115,113 +150,78 @@ namespace FerreteriaAPI.Controllers
         [HttpPost]
         public async Task<IActionResult> PostMovimiento([FromBody] MovimientoInventario movimiento)
         {
-            // 1️⃣ Verificamos usuario del token
-            var userIdClaim = User.FindFirstValue("id");
-            if (userIdClaim == null || !int.TryParse(userIdClaim, out int usuarioId))
-                return Unauthorized(new { message = "No se pudo identificar al usuario." });
+            int usuarioId = ObtenerUsuarioId();
 
             movimiento.Usuario_Id = usuarioId;
 
-            // Traer usuario completo para nombre y apellido
             var usuarioMovimiento = await _context.Usuarios.FindAsync(usuarioId);
+
             if (usuarioMovimiento == null)
                 return NotFound(new { message = "Usuario no encontrado." });
 
             using var transaction = await _context.Database.BeginTransactionAsync();
+
             try
             {
-                // 2️⃣ Validar código de barras
+                // Validando producto
                 if (string.IsNullOrWhiteSpace(movimiento.CodigoBarras))
                     return BadRequest(new { message = "Debe especificar el código de barras del producto." });
 
-                // 3️⃣ Buscar producto
                 var producto = await _context.Productos
                     .FirstOrDefaultAsync(p => p.CodigoBarras == movimiento.CodigoBarras);
 
                 if (producto == null || !producto.Estado)
-                {
-                    await transaction.RollbackAsync();
                     return NotFound(new { message = "Producto no encontrado o dado de baja." });
-                }
 
-                // 4️⃣ Asignar FK producto
                 movimiento.Producto_Id = producto.Id;
 
-                // 5️⃣ Calcular cambio de stock
+                // Calcular stock
+                int cambioStock;
                 string tipoLower = movimiento.Tipo.ToLower();
-                int cambioStock = 0;
 
-                if (tipoLower.Contains("entrada") || tipoLower.Contains("compra") || tipoLower.Contains("inventario"))
-                    cambioStock = movimiento.Cantidad;
-                else if (tipoLower.Contains("salida") || tipoLower.Contains("venta"))
-                    cambioStock = -movimiento.Cantidad;
+                bool esAjusteInventario =
+                    tipoLower.Contains("inventario") ||
+                    tipoLower.Contains("ajuste");
+
+                if (esAjusteInventario)
+                {
+                    // Reemplazar stock directamente
+                    producto.Stock = movimiento.Cantidad;
+                    cambioStock = 0;
+                }
                 else
                 {
-                    await transaction.RollbackAsync();
-                    return BadRequest(new { message = "Tipo de movimiento no reconocido." });
+                    cambioStock = tipoLower switch
+                    {
+                        var s when s.Contains("entrada") || s.Contains("compra") => movimiento.Cantidad,
+                        var s when s.Contains("salida") || s.Contains("venta") => -movimiento.Cantidad,
+                        _ => throw new Exception("Tipo de movimiento no reconocido.")
+                    };
+
+                    if (producto.Stock + cambioStock < 0)
+                        return BadRequest(new { message = $"Stock insuficiente. Stock actual: {producto.Stock}." });
+
+                    producto.Stock += cambioStock;
                 }
 
-                // 6️⃣ Validar stock negativo
-                if (cambioStock < 0 && producto.Stock + cambioStock < 0)
-                {
-                    await transaction.RollbackAsync();
-                    return BadRequest(new { message = $"Stock insuficiente. Stock actual: {producto.Stock}." });
-                }
-
-                // 7️⃣ Actualizar stock y registrar movimiento
-                producto.Stock += cambioStock;
                 movimiento.Fecha = DateTime.Now;
+
 
                 _context.MovimientosInventario.Add(movimiento);
                 await _context.SaveChangesAsync();
 
-                await transaction.CommitAsync(); // ✅ Confirmo movimiento y stock
+                await transaction.CommitAsync();
 
-                // ============================================================
-                // 8️⃣ ENVIAR NOTIFICACIONES FCM + GUARDAR NOTIFICACIONES
-                // ============================================================
+                // ➜ Notificar SOLO al usuario que ejecutó la acción
+                string mensajeNotificacion =
+                    $"{usuarioMovimiento.Nombre} {usuarioMovimiento.Apellido} realizó un movimiento: " +
+                    $"{movimiento.Cantidad} x {producto.Nombre} ({movimiento.Tipo}). Stock actual: {producto.Stock}.";
 
-                var usuarios = await _context.Usuarios
-                    .Where(u => !string.IsNullOrEmpty(u.TokenFirebase))
-                    .ToListAsync();
-
-                var notificaciones = new List<Notificacion>();
-
-                foreach (var u in usuarios)
-                {
-                    string mensajeNotif = $"{usuarioMovimiento.Nombre} {usuarioMovimiento.Apellido} " +
-                                          $"agregó: {movimiento.Cantidad}, {movimiento.Producto.Nombre} {movimiento.Tipo.ToLower()}. " +
-                                          $"Stock actual: {producto.Stock}. Fecha: {movimiento.Fecha:dd/MM/yyyy HH:mm}";
-
-                    var notif = new Notificacion
-                    {
-                        UsuarioId = u.Id,
-                        Titulo = "Nuevo movimiento de stock",
-                        Mensaje = mensajeNotif,
-                        Fecha = DateTime.Now,
-                        Leida = false
-                    };
-
-                    notificaciones.Add(notif);
-
-                    try
-                    {
-                        // ⚡ Enviar FCM sin romper la transacción principal
-                        await _fcmService.SendAsync(u.TokenFirebase, notif.Titulo, notif.Mensaje);
-                    }
-                    catch (Exception ex)
-                    {
-                        Console.WriteLine($"Error enviando FCM a {u.Id}: {ex.Message}");
-                    }
-                }
-
-                // Guardar todas las notificaciones en batch
-                _context.Notificaciones.AddRange(notificaciones);
-                await _context.SaveChangesAsync();
+                await EnviarNotificacionAUsuario(usuarioId, "Movimiento registrado", mensajeNotificacion);
 
                 return Ok(new
                 {
-                    message = "Movimiento registrado, stock actualizado, notificaciones guardadas y enviadas.",
+                    message = "Movimiento registrado y stock actualizado.",
                     movimiento
                 });
             }
@@ -230,12 +230,13 @@ namespace FerreteriaAPI.Controllers
                 await transaction.RollbackAsync();
                 return StatusCode(500, new
                 {
-                    message = "Ocurrió un error en el servidor al procesar la transacción.",
+                    message = "Error en la transacción.",
                     detalle = ex.Message,
                     inner = ex.InnerException?.Message
                 });
             }
         }
+
 
 
 
@@ -252,15 +253,19 @@ namespace FerreteriaAPI.Controllers
                 .ToListAsync();
         }
 
+
+
+
         // GET: api/movimientos/producto/{codigoBarras}
         [HttpGet("producto/{codigoBarras}")]
         [Authorize(Roles = "Dueño,encargado")]
+
         public async Task<ActionResult<IEnumerable<MovimientoInventario>>> GetMovimientosByProducto(string codigoBarras)
         {
             var producto = await _context.Productos.FirstOrDefaultAsync(p => p.CodigoBarras == codigoBarras);
 
             if (producto == null)
-                return NotFound(new { message = $"No se encontró ningún producto con código {codigoBarras}." });
+                return NotFound(new { message = $"No existe producto con código {codigoBarras}." });
 
             var movimientos = await _context.MovimientosInventario
                 .Where(m => m.Producto_Id == producto.Id)
@@ -269,10 +274,11 @@ namespace FerreteriaAPI.Controllers
                 .ToListAsync();
 
             if (!movimientos.Any())
-                return NotFound(new { message = $"No se encontraron movimientos para el producto con código {codigoBarras}." });
+                return NotFound(new { message = "No hay movimientos registrados para este producto." });
 
             return movimientos;
         }
+
 
 
     }
